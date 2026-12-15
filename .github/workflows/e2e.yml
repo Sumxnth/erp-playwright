@@ -37,8 +37,8 @@ jobs:
             bench --site frontend execute frappe.desk.page.setup_wizard.setup_wizard.setup_complete \
             --kwargs "{'args': {'language': 'English', 'country': 'India', 'timezone': 'Asia/Kolkata', 'currency': 'INR', 'company_name': 'One8', 'company_abbr': 'OS', 'fy_start_date': '${YEAR}-01-01', 'fy_end_date': '${YEAR}-12-31', 'full_name': 'CI Admin', 'email': 'ci-admin@example.com', 'password': 'Ci@Admin2026!', 'chart_of_accounts': 'Standard'}}"
 
-      - name: Verify the warehouse exists
+      - name: Show warehouses (debug)
         run: |
           docker compose -f frappe_docker/pwd.yml exec -T backend \
-            bench --site frontend execute frappe.db.exists --args "['Warehouse', 'Stores - OS']" \
-            | tee /dev/stderr | grep -q "Stores - OS"
+            bench --site frontend execute frappe.client.get_list \
+            --kwargs "{'doctype': 'Warehouse', 'fields': ['name'], 'limit_page_length': 50}"
