@@ -30,6 +30,14 @@ jobs:
           docker compose -f frappe_docker/pwd.yml logs --tail 100
           exit 1
 
+      - name: Wait for site creation to finish
+        run: |
+          CID=$(docker compose -f frappe_docker/pwd.yml ps -aq create-site)
+          CODE=$(docker wait "$CID")
+          echo "create-site exited with code $CODE"
+          docker compose -f frappe_docker/pwd.yml logs --tail 30 create-site
+          test "$CODE" = "0"
+
       - name: Complete ERPNext setup wizard
         run: |
           YEAR=$(date +%Y)
