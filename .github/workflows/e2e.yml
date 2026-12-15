@@ -29,3 +29,16 @@ jobs:
           done
           docker compose -f frappe_docker/pwd.yml logs --tail 100
           exit 1
+
+      - name: Complete ERPNext setup wizard
+        run: |
+          YEAR=$(date +%Y)
+          docker compose -f frappe_docker/pwd.yml exec -T backend \
+            bench --site frontend execute frappe.desk.page.setup_wizard.setup_wizard.setup_complete \
+            --kwargs "{'args': {'language': 'English', 'country': 'India', 'timezone': 'Asia/Kolkata', 'currency': 'INR', 'company_name': 'One8', 'company_abbr': 'OS', 'fy_start_date': '${YEAR}-01-01', 'fy_end_date': '${YEAR}-12-31', 'full_name': 'CI Admin', 'email': 'ci-admin@example.com', 'password': 'Ci@Admin2026!', 'chart_of_accounts': 'Standard'}}"
+
+      - name: Verify the warehouse exists
+        run: |
+          docker compose -f frappe_docker/pwd.yml exec -T backend \
+            bench --site frontend execute frappe.db.exists --args "['Warehouse', 'Stores - OS']" \
+            | tee /dev/stderr | grep -q "Stores - OS"
