@@ -45,8 +45,19 @@ jobs:
             bench --site frontend execute frappe.desk.page.setup_wizard.setup_wizard.setup_complete \
             --kwargs "{'args': {'language': 'English', 'country': 'India', 'timezone': 'Asia/Kolkata', 'currency': 'INR', 'company_name': 'One8', 'company_abbr': 'OS', 'fy_start_date': '${YEAR}-01-01', 'fy_end_date': '${YEAR}-12-31', 'full_name': 'CI Admin', 'email': 'ci-admin@example.com', 'password': 'Ci@Admin2026!', 'chart_of_accounts': 'Standard'}}"
 
-      - name: Show warehouses (debug)
+            - name: Create test users
+        run: |
+          for USER in \
+            "sales@test.com|Sales|Sales@Test2026!|Sales User" \
+            "stock@test.com|Stock|Stock@Test2026!|Stock User"; do
+            IFS='|' read -r EMAIL NAME PASS ROLE <<< "$USER"
+            docker compose -f frappe_docker/pwd.yml exec -T backend \
+              bench --site frontend execute frappe.client.insert \
+              --kwargs "{'doc': {'doctype': 'User', 'email': '$EMAIL', 'first_name': '$NAME', 'user_type': 'System User', 'send_welcome_email': 0, 'new_password': '$PASS', 'roles': [{'role': '$ROLE'}]}}"
+          done
+
+      - name: Show users (debug)
         run: |
           docker compose -f frappe_docker/pwd.yml exec -T backend \
             bench --site frontend execute frappe.client.get_list \
-            --kwargs "{'doctype': 'Warehouse', 'fields': ['name'], 'limit_page_length': 50}"
+            --kwargs "{'doctype': 'User', 'fields': ['name', 'user_type'], 'filters': {'name': ['like', '%test.com']}}"
