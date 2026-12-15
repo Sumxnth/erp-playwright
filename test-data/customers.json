@@ -1,0 +1,10 @@
+{
+  "defaults": {
+    "customer_type": "Individual",
+    "customer_group": "Individual",
+    "territory": "All Territories"
+  },
+  "messages": {
+    "saved": "Saved"
+  }
+}
