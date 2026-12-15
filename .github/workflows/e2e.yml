@@ -45,7 +45,7 @@ jobs:
             bench --site frontend execute frappe.desk.page.setup_wizard.setup_wizard.setup_complete \
             --kwargs "{'args': {'language': 'English', 'country': 'India', 'timezone': 'Asia/Kolkata', 'currency': 'INR', 'company_name': 'One8', 'company_abbr': 'OS', 'fy_start_date': '${YEAR}-01-01', 'fy_end_date': '${YEAR}-12-31', 'full_name': 'CI Admin', 'email': 'ci-admin@example.com', 'password': 'Ci@Admin2026!', 'chart_of_accounts': 'Standard'}}"
 
-            - name: Create test users
+      - name: Create test users
         run: |
           for USER in \
             "sales@test.com|Sales|Sales@Test2026!|Sales User" \
