@@ -56,8 +56,28 @@ jobs:
               --kwargs "{'doc': {'doctype': 'User', 'email': '$EMAIL', 'first_name': '$NAME', 'user_type': 'System User', 'send_welcome_email': 0, 'new_password': '$PASS', 'roles': [{'role': '$ROLE'}]}}"
           done
 
-      - name: Show users (debug)
+           - name: Generate API keys and write .env.ci
+            run: |
+          BENCH="docker compose -f frappe_docker/pwd.yml exec -T backend bench --site frontend"
+          SECRET=$($BENCH execute frappe.core.doctype.user.user.generate_keys --kwargs "{'user': 'Administrator'}" | tail -n 1 | jq -r '.api_secret')
+          KEY=$($BENCH execute frappe.db.get_value --args "['User', 'Administrator', 'api_key']" | tail -n 1 | tr -d '"')
+          echo "::add-mask::$SECRET"
+          echo "::add-mask::$KEY"
+          cat > .env.ci <<EOF
+          BASE_URL=http://localhost:8080
+          ERP_USER=Administrator
+          ERP_PASSWORD=admin
+          ERP_SALES_USER=sales@test.com
+          ERP_SALES_PASSWORD=Sales@Test2026!
+          ERP_STOCK_USER=stock@test.com
+          ERP_STOCK_PASSWORD=Stock@Test2026!
+          ERP_API_KEY=$KEY
+          ERP_API_SECRET=$SECRET
+          EOF
+          sed -i 's/^ *//' .env.ci
+
+      - name: Check the API keys work
         run: |
-          docker compose -f frappe_docker/pwd.yml exec -T backend \
-            bench --site frontend execute frappe.client.get_list \
-            --kwargs "{'doctype': 'User', 'fields': ['name', 'user_type'], 'filters': {'name': ['like', '%test.com']}}"
+          source .env.ci
+          curl -sf -H "Authorization: token $ERP_API_KEY:$ERP_API_SECRET" \
+            http://localhost:8080/api/method/frappe.auth.get_logged_user | tee /dev/stderr | grep -q Administrator
