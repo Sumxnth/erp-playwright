@@ -1,0 +1,31 @@
+name: E2E
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/e2e.yml'
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start ERPNext
+        run: |
+          git clone --depth 1 https://github.com/frappe/frappe_docker
+          docker compose -f frappe_docker/pwd.yml up -d
+
+      - name: Wait until ERPNext is ready
+        run: |
+          for i in $(seq 1 90); do
+            if curl -sf http://localhost:8080/api/method/ping; then
+              echo "ERPNext is ready"
+              exit 0
+            fi
+            sleep 10
+          done
+          docker compose -f frappe_docker/pwd.yml logs --tail 100
+          exit 1
