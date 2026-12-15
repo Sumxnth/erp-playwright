@@ -4,10 +4,12 @@ import { LoginPage } from '../pages/LoginPage';
 import { buildCustomer } from '../utils/dataFactory';
 
 type Customer = { name: string; customer_name: string };
+type SalesOrder = { name: string; customer: string };
 
 type Fixtures = {
   api: ApiHelper;
   customer: Customer;
+  salesOrder: SalesOrder;
   loginPage: LoginPage;
   salesPage: Page;
   stockPage: Page;
@@ -24,6 +26,18 @@ export const test = base.extend<Fixtures>({
     const customer = await api.createCustomer(buildCustomer());
     await use(customer);
     await api.deleteCustomer(customer.name);
+  },
+
+  salesOrder: async ({ api, customer }, use) => {
+    const code = `QA-ITEM-${Date.now()}`;
+    await api.createItem(code);
+    await api.addStock(code, 50);
+    const order = await api.createSalesOrder(customer.name, code, 5);
+
+    await use(order);
+
+    await api.cancelDoc('Sales Order', order.name);
+    await api.deleteDoc('Sales Order', order.name);
   },
 
   loginPage: async ({ page }, use) => {
